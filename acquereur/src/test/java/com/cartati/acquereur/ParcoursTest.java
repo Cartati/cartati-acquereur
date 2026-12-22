@@ -1,0 +1,107 @@
+package com.cartati.acquereur;
+
+import com.cartati.acquereur.client.SwitchClient;
+import com.cartati.acquereur.domain.*;
+import com.cartati.acquereur.dto.*;
+import com.cartati.acquereur.dto.Vues.Resultat;
+import com.cartati.acquereur.exception.BusinessException;
+import com.cartati.acquereur.repository.*;
+import com.cartati.acquereur.service.*;
+import java.time.*;
+import java.util.*;
+import java.util.concurrent.*;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.test.context.TestPropertySource;
+
+import static com.cartati.acquereur.domain.Statut.*;
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@TestPropertySource(properties = "MERCHANT_USER_ID=00000000-0000-0000-0000-000000000001")
+class ParcoursTest extends AcquereurApplicationTest {
+    @MockBean SwitchClient client;
+    @Autowired Boutique boutique;
+    @Autowired Encaissement caisse;
+    @Autowired Suivi suivi;
+    @Autowired Paiements paiements;
+    @Autowired Commandes commandes;
+    UUID acheteur = UUID.randomUUID();
+    UUID commande;
+    Carte carte = new Carte("4000000000000002", "12/45", "000");
+    String base = "/api/acquereur/v1";
+    String marchand = "COM-0001";
+
+    @BeforeEach void preparer() {
+        commande = boutique.commander(acheteur,"ATLAS_PRO").commandeId();
+    }
+
+    SwitchClient.Reponse reponse(UUID id, Statut statut, long cumul) {
+        return new SwitchClient.Reponse(id,statut,statut == REFUSEE ? Refus.OTP_INVALIDE : null,
+                statut == AUTORISEE ? "ABC123" : null,carte.masque(),Instant.now(),850000L,"MAD",cumul,
+                Commande.Canal.EN_LIGNE,marchand,Instant.now(),Instant.now());
+    }
+
+    Resultat payer() { return caisse.payer(acheteur,commande,850000,carte,"test"); }
+
+    @Test void appelsConcurrents() throws Exception {
+        var arrive = new CountDownLatch(1);
+        var sortie = new CountDownLatch(1);
+        when(client.autoriser(any(),any(),any())).thenAnswer(call -> {
+            assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+            arrive.countDown();
+            sortie.await(5, TimeUnit.SECONDS);
+            return reponse(((Paiement)call.getArgument(0)).id,AUTORISEE,0);
+        });
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var premier = executor.submit(this::payer);
+            assertThat(arrive.await(5,TimeUnit.SECONDS)).isTrue();
+            var second = payer();
+            assertThat(second.statut()).isEqualTo(EN_ATTENTE);
+            sortie.countDown();
+            assertThat(premier.get().transactionId()).isEqualTo(second.transactionId());
+            assertThat(payer().statut()).isEqualTo(AUTORISEE);
+        }
+        assertThatThrownBy(() -> caisse.payer(acheteur, commande, 850001, carte, "test"))
+                .hasMessage("CONFLIT_IDEMPOTENCE");
+        verify(client,times(1)).autoriser(any(),any(),any());
+    }
+
+    @Test void timeoutPuisReversal() {
+        var p = payer();
+        assertThat(p.statut()).isEqualTo(EN_ATTENTE);
+        var entity = paiements.findById(p.transactionId()).orElseThrow();
+        entity.consulterApres = Instant.EPOCH;
+        paiements.saveAndFlush(entity);
+        when(client.statut(entity.id,"test")).thenReturn(reponse(entity.id,ANNULEE,0));
+        assertThat(suivi.consulter(entity.id,acheteur,null,"test").statut()).isEqualTo(ANNULEE);
+        assertThat(payer().statut()).isEqualTo(ANNULEE);
+        verify(client, times(1)).autoriser(any(),any(),any());
+    }
+
+    @Test void otpEtRefus() {
+        when(client.autoriser(any(),any(),any())).thenAnswer(c -> reponse(((Paiement)c.getArgument(0)).id,OTP_REQUIS,0));
+        var p = payer();
+        assertThat(p.otpFin()).isAfter(Instant.now());
+        when(client.otp(eq(p.transactionId()),any(),any())).thenReturn(reponse(p.transactionId(),REFUSEE,0));
+        assertThat(caisse.confirmer(acheteur,p.transactionId(),"000000","test").codeRefus()).isEqualTo(Refus.OTP_INVALIDE);
+        assertThatThrownBy(() -> caisse.confirmer(acheteur,p.transactionId(),"000000","test"))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    @Test void validationEtIsolationHttp() throws Exception {
+        mvc.perform(get(base+"/commandes/"+commande).with(jwt().jwt(j -> j.subject(UUID.randomUUID().toString()))))
+                .andExpect(status().isNotFound());
+        mvc.perform(post(base+"/commandes/"+commande+"/paiement").with(jwt().jwt(j -> j.subject(acheteur.toString())))
+                .contentType("application/json").content("{\"montant\":1.25}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+        mvc.perform(get(base+"/commandes/"+commande).with(jwt().jwt(j -> j.subject(acheteur.toString()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.montant").value(850000));
+        verifyNoInteractions(client);
+    }
+}

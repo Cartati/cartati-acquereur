@@ -20,6 +20,7 @@ class AcquereurApplicationTest {
 
     @DynamicPropertySource
     static void keys(DynamicPropertyRegistry props) throws Exception {
+        props.add("PAYMENT_FINGERPRINT_KEY", () -> UUID.randomUUID().toString());
         var pair = KeyPairGenerator.getInstance("RSA").generateKeyPair();
         props.add("JWT_PUBLIC_KEY", () -> Base64.getEncoder().encodeToString(pair.getPublic().getEncoded()));
     }
