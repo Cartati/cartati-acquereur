@@ -212,4 +212,13 @@ class ParcoursTest extends AcquereurApplicationTest {
         assertThat(releves.jour("autre",date).totaux()).isEmpty();
         assertThat(releves.semaine(marchand,date).jours()).hasSize(7);
     }
+
+    @Test void terminalMontantEtUsageUnique() {
+        var session = commandes.save(new Commande(acheteur,marchand,"TPE","TPE-01",220,Instant.now()));
+        assertThatThrownBy(() -> caisse.payer(acheteur,session.id,221,carte,"test")).hasMessage("MONTANT_INCORRECT");
+        var tpe = caisse.payer(acheteur,session.id,220,carte,"test");
+        assertThat(tpe.typePaiement()).isEqualTo(Commande.Canal.TPE);
+        assertThat(caisse.payer(acheteur,session.id,220,carte,"test").transactionId()).isEqualTo(tpe.transactionId());
+        verify(client).autoriser(any(),any(),any());
+    }
 }
