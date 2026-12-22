@@ -1,0 +1,77 @@
+/* Figma, Fondations 11:195. Colonne claire puis sombre. */
+:root {
+  --ct-bg-page: #FBF7F1;
+  --ct-bg-surface: #FFFFFF;
+  --ct-bg-surface-alt: #F3E6D3;
+  --ct-bg-brand: #26318F;
+  --ct-bg-brand-subtle: #EEF0FB;
+  --ct-bg-accent: #E35A34;
+  --ct-bg-accent-subtle: #FDF0EB;
+  --ct-bg-zellige: #1F8A87;
+  --ct-bg-success: #E3F3EA;
+  --ct-bg-danger: #FDE8E8;
+  --ct-bg-warning: #FCF1D6;
+  --ct-bg-neutral: #F1F1F4;
+  --ct-bg-info: #EEF0FB;
+  --ct-bg-danger-solid: #C0262D;
+  --ct-text-primary: #141733;
+  --ct-text-secondary: #5B5F80;
+  --ct-text-brand: #26318F;
+  --ct-text-on-brand: #FBF7F1;
+  --ct-text-on-accent: #3A1206;
+  --ct-text-accent: #B9441F;
+  --ct-text-success: #14532D;
+  --ct-text-danger: #8A1C1C;
+  --ct-text-warning: #6B4A06;
+  --ct-text-neutral: #3B3D4A;
+  --ct-text-info: #1E2775;
+  --ct-border-default: #E8D6BC;
+  --ct-border-strong: #8C90AE;
+  --ct-border-focus: #5462C4;
+  --ct-border-danger: #C0262D;
+  --ct-border-brand: #26318F;
+}
+[data-theme=dark] {
+  --ct-bg-page: #0D0F24;
+  --ct-bg-surface: #141733;
+  --ct-bg-surface-alt: #1C1F3D;
+  --ct-bg-brand: #1E2775;
+  --ct-bg-brand-subtle: #0E1238;
+  --ct-bg-accent: #E35A34;
+  --ct-bg-accent-subtle: #3A1206;
+  --ct-bg-zellige: #1F8A87;
+  --ct-bg-success: #14532D;
+  --ct-bg-danger: #8A1C1C;
+  --ct-bg-warning: #6B4A06;
+  --ct-bg-neutral: #1C1F3D;
+  --ct-bg-info: #161C57;
+  --ct-bg-danger-solid: #C0262D;
+  --ct-text-primary: #FBF7F1;
+  --ct-text-secondary: #8C90AE;
+  --ct-text-brand: #AEB5E8;
+  --ct-text-on-brand: #FBF7F1;
+  --ct-text-on-accent: #3A1206;
+  --ct-text-accent: #EA7A55;
+  --ct-text-success: #E3F3EA;
+  --ct-text-danger: #FDE8E8;
+  --ct-text-warning: #FCF1D6;
+  --ct-text-neutral: #8C90AE;
+  --ct-text-info: #D6DAF4;
+  --ct-border-default: #2A2E4F;
+  --ct-border-strong: #5B5F80;
+  --ct-border-focus: #AEB5E8;
+  --ct-border-danger: #C0262D;
+  --ct-border-brand: #AEB5E8;
+}
+:root {
+  --ct-space-4: 4px;
+  --ct-space-8: 8px;
+  --ct-space-12: 12px;
+  --ct-space-16: 16px;
+  --ct-space-24: 24px;
+  --ct-space-32: 32px;
+  --ct-radius-control: 10px;
+  --ct-radius-card: 20px;
+  --ct-chip: #e6c583;
+  --ct-overlay: #14173388;
+}

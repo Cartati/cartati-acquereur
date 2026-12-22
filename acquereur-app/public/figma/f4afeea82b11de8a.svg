@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="120" height="170" viewBox="0 0 120 170" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Arche" opacity="0.55" clip-path="url(#clip0_0_4)">
+<path id="Vector" d="M2 170V62C2 46.6174 8.1107 31.8649 18.9878 20.9878C29.8649 10.1107 44.6174 4 60 4C75.3826 4 90.1351 10.1107 101.012 20.9878C111.889 31.8649 118 46.6174 118 62V170" stroke-width="2" stroke="#F3E6D3"/>
+</g>
+<defs>
+<clipPath id="clip0_0_4">
+<rect width="120" height="170" fill="white"/>
+</clipPath>
+</defs>
+</svg>

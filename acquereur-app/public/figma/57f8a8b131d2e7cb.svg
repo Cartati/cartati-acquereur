@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="36" height="44" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Marque" clip-path="url(#clip0_0_19)">
+<path id="Vector" d="M2.38419e-07 43.8571V18.1429C2.38419e-07 13.369 1.89642 8.79059 5.27208 5.41493C8.64773 2.03928 13.2261 0.142857 18 0.142857C22.7739 0.142857 27.3523 2.03928 30.7279 5.41493C34.1036 8.79059 36 13.369 36 18.1429V43.8571H2.38419e-07Z" fill="#26318F"/>
+<path id="Vector_2" d="M9 43.8571V20.7143C9 18.3273 9.94821 16.0382 11.636 14.3503C13.3239 12.6625 15.6131 11.7143 18 11.7143C20.3869 11.7143 22.6761 12.6625 24.364 14.3503C26.0518 16.0382 27 18.3273 27 20.7143V43.8571H9Z" fill="#E35A34"/>
+</g>
+<defs>
+<clipPath id="clip0_0_19">
+<rect width="36" height="44" fill="white"/>
+</clipPath>
+</defs>
+</svg>
