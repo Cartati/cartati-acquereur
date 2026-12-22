@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:acquereur;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+eureka:
+  client:
+    enabled: false
+management:
+  health:
+    discovery:
+      enabled: false

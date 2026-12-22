@@ -1,0 +1,42 @@
+server:
+  port: 8083
+  error:
+    include-message: never
+    include-stacktrace: never
+spring:
+  application:
+    name: acquereur-service
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+      fail-on-unknown-properties: true
+    mapper:
+      allow-coercion-of-scalars: false
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  info:
+    env:
+      enabled: true
+info:
+  version: ${IMAGE_TAG:local}
+logging:
+  pattern:
+    level: "%5p [%X{correlationId:-}] [%X{transactionId:-}]"
+  level:
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: OFF
+    org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: ERROR
