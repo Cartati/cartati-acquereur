@@ -197,4 +197,19 @@ class ParcoursTest extends AcquereurApplicationTest {
         }
         verify(client).rembourser(any(),any(),any());
     }
+
+    @Autowired com.cartati.acquereur.merchant.Releves releves;
+
+    @Test void releveUtc() {
+        var date = LocalDate.now(ZoneOffset.UTC);
+        var avant = releves.jour(marchand,date);
+        var id = capturer();
+        when(client.rembourser(eq(id),any(),any())).thenReturn(reponse(id,REMBOURSEE,12000));
+        retours.rembourser(id,marchand,UUID.randomUUID(),12000,"test");
+        var jour = releves.jour(marchand,date);
+        assertThat(jour.net()-avant.net()).isEqualTo(838000);
+        assertThat(jour.csv()).contains("CAPTUREE","REMBOURSEE");
+        assertThat(releves.jour("autre",date).totaux()).isEmpty();
+        assertThat(releves.semaine(marchand,date).jours()).hasSize(7);
+    }
 }
