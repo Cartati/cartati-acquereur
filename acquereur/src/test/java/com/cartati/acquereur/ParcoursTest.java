@@ -146,4 +146,20 @@ class ParcoursTest extends AcquereurApplicationTest {
         assertThat(suivi.consulter(id,null,marchand,"test").statut()).isEqualTo(CAPTUREE);
         return id;
     }
+
+    @Autowired Annulations annulations;
+
+    @Test void annulerAvantCapture() {
+        var id = autoriser();
+        when(client.annuler(id,"test")).thenReturn(reponse(id,ANNULEE,0));
+        assertThatThrownBy(() -> annulations.annuler(id,"autre","test")).hasMessage("NOT_FOUND");
+        for (int i=0; i<2; i++) assertThat(annulations.annuler(id,marchand,"test").statut()).isEqualTo(ANNULEE);
+        verify(client).annuler(id,"test");
+    }
+
+    @Test void annulationApresCapture() {
+        var id = capturer();
+        assertThatThrownBy(() -> annulations.annuler(id,marchand,"test")).hasMessage("ANNULATION_INTERDITE");
+        verify(client,never()).annuler(any(),any());
+    }
 }
