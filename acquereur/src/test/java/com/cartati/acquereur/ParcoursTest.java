@@ -104,4 +104,19 @@ class ParcoursTest extends AcquereurApplicationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.montant").value(850000));
         verifyNoInteractions(client);
     }
+
+    @Test void autorisationTardiveEtRefusContradictoire() {
+        var p = payer();
+        var entity = paiements.findById(p.transactionId()).orElseThrow();
+        entity.consulterApres = Instant.EPOCH;
+        paiements.saveAndFlush(entity);
+        when(client.statut(entity.id,"test")).thenReturn(reponse(entity.id,AUTORISEE,0));
+        assertThat(suivi.consulter(entity.id,acheteur,null,"test").statut()).isEqualTo(AUTORISEE);
+        entity = paiements.findById(p.transactionId()).orElseThrow();
+        entity.consulterApres = Instant.EPOCH;
+        paiements.saveAndFlush(entity);
+        when(client.statut(entity.id,"test")).thenReturn(reponse(entity.id,REFUSEE,0));
+        assertThatThrownBy(() -> suivi.consulter(p.transactionId(),acheteur,null,"test")).hasMessage("TRANSITION_INTERDITE");
+        assertThat(payer().statut()).isEqualTo(AUTORISEE);
+    }
 }

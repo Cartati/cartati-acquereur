@@ -59,6 +59,13 @@ public class Suivi {
             if (source.equals("OTP") && !Set.of(Statut.AUTORISEE, Statut.REFUSEE).contains(reponse.statut())) {
                 throw BusinessException.conflict("TRANSITION_INTERDITE");
             }
+            // L'expiration ne donne jamais à A le droit d'annuler de sa propre initiative.
+            if (reponse.statut() == Statut.OTP_REQUIS && reponse.dateHeure() != null) {
+                var limite = reponse.dateHeure().plusSeconds(300);
+                p.appliquer(reponse.statut(), null, null, clock.instant(), source, 0);
+                if (limite.isBefore(p.otpFin)) p.otpFin = limite;
+                return new Resultat(p);
+            }
             p.appliquer(reponse.statut(), reponse.codeRefus(), reponse.numeroAutorisation(), clock.instant(), source, cumul);
             p.operation = null;
             p.operationId = null;
