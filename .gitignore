@@ -1,0 +1,17 @@
+**/target/
+**/node_modules/
+**/dist/
+**/.angular/
+**/coverage/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+*.iml
+.idea/
+.vscode/
+.DS_Store
+**/test-results/
+**/playwright-report/
