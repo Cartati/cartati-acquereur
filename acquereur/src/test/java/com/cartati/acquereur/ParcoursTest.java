@@ -162,4 +162,39 @@ class ParcoursTest extends AcquereurApplicationTest {
         assertThatThrownBy(() -> annulations.annuler(id,marchand,"test")).hasMessage("ANNULATION_INTERDITE");
         verify(client,never()).annuler(any(),any());
     }
+
+    @Autowired Retours retours;
+
+    @Test void cumulEtRejeu() {
+        var id = capturer();
+        UUID cle = UUID.randomUUID();
+        when(client.rembourser(eq(id),any(),any())).thenReturn(reponse(id,REMBOURSEE,300000),reponse(id,REMBOURSEE,850000));
+        for (int i=0; i<2; i++) {
+            assertThat(retours.rembourser(id,marchand,cle,300000,"test").montantRembourse()).isEqualTo(300000);
+        }
+        assertThatThrownBy(() -> retours.rembourser(id,marchand,cle,2,"test")).hasMessage("CONFLIT_IDEMPOTENCE");
+        assertThatThrownBy(() -> retours.rembourser(id,marchand,UUID.randomUUID(),550001,"test")).hasMessage("MONTANT_DEPASSE");
+        assertThat(retours.rembourser(id,marchand,UUID.randomUUID(),550000,"test").montantRembourse()).isEqualTo(850000);
+        verify(client,times(2)).rembourser(any(),any(),any());
+    }
+
+    @Test void retourConcurrentEtIncertitude() throws Exception {
+        var id = capturer();
+        var arrive = new CountDownLatch(1);
+        var sortie = new CountDownLatch(1);
+        when(client.rembourser(any(),any(),any())).thenAnswer(call -> {
+            arrive.countDown();
+            sortie.await(5,TimeUnit.SECONDS);
+            return null;
+        });
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var premier = executor.submit(() -> retours.rembourser(id,marchand,UUID.randomUUID(),600000,"test"));
+            assertThat(arrive.await(5,TimeUnit.SECONDS)).isTrue();
+            assertThatThrownBy(() -> retours.rembourser(id,marchand,UUID.randomUUID(),600000,"test"))
+                    .hasMessage("REMBOURSEMENT_INTERDIT");
+            sortie.countDown();
+            assertThat(premier.get().montantRembourse()).isZero();
+        }
+        verify(client).rembourser(any(),any(),any());
+    }
 }

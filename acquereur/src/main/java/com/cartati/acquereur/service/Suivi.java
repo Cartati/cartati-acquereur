@@ -6,6 +6,7 @@ import com.cartati.acquereur.dto.Vues.Resultat;
 import com.cartati.acquereur.exception.BusinessException;
 import com.cartati.acquereur.repository.Paiements;
 import java.time.Clock;
+import com.cartati.acquereur.repository.Remboursements;
 import java.util.*;
 import org.slf4j.*;
 import org.springframework.stereotype.Service;
@@ -18,8 +19,10 @@ public class Suivi {
     private final Paiements paiements;
     private final SwitchClient client;
     private final Clock clock;
+    private final Remboursements retours;
 
-    public Suivi(TransactionTemplate tx, Paiements paiements, SwitchClient client, Clock clock) {
+    public Suivi(TransactionTemplate tx, Paiements paiements, SwitchClient client, Clock clock, Remboursements retours) {
+        this.retours = retours;
         this.tx = tx;
         this.paiements = paiements;
         this.client = client;
@@ -65,6 +68,11 @@ public class Suivi {
                 p.appliquer(reponse.statut(), null, null, clock.instant(), source, 0);
                 if (limite.isBefore(p.otpFin)) p.otpFin = limite;
                 return new Resultat(p);
+            }
+            if (reponse.statut() == Statut.REMBOURSEE && p.operationId != null) {
+                var retour = retours.findById(p.operationId).orElseThrow();
+                if (Argent.centimes(retour.cumulAttendu) != cumul) throw BusinessException.conflict("CUMUL_INCOHERENT");
+                retour.confirmeLe = clock.instant();
             }
             p.appliquer(reponse.statut(), reponse.codeRefus(), reponse.numeroAutorisation(), clock.instant(), source, cumul);
             p.operation = null;
