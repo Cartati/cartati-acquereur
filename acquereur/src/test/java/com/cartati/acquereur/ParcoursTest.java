@@ -119,4 +119,31 @@ class ParcoursTest extends AcquereurApplicationTest {
         assertThatThrownBy(() -> suivi.consulter(p.transactionId(),acheteur,null,"test")).hasMessage("TRANSITION_INTERDITE");
         assertThat(payer().statut()).isEqualTo(AUTORISEE);
     }
+
+    @Autowired com.cartati.acquereur.merchant.Historique historique;
+
+    @Test void historiqueIsole() throws Exception {
+        var id = payer().transactionId();
+        assertThat(historique.detail(marchand,id).historique()).hasSize(1);
+        assertThatThrownBy(() -> historique.detail("autre",id)).hasMessage("NOT_FOUND");
+        assertThat(historique.filtrer(marchand,null,null,EN_ATTENTE,id,0,5).total()).isEqualTo(1);
+        assertThat(historique.filtrer("autre",null,null,null,null,0,5).total()).isZero();
+        mvc.perform(get(base+"/commercant/transactions").with(jwt().jwt(j -> j.subject(acheteur.toString()).claim("role","CLIENT"))))
+                .andExpect(status().isForbidden());
+    }
+
+    UUID autoriser() {
+        when(client.autoriser(any(),any(),any())).thenAnswer(c -> reponse(((Paiement)c.getArgument(0)).id,AUTORISEE,0));
+        return payer().transactionId();
+    }
+
+    UUID capturer() {
+        UUID id = autoriser();
+        var entity = paiements.findById(id).orElseThrow();
+        entity.consulterApres = Instant.EPOCH;
+        paiements.saveAndFlush(entity);
+        when(client.statut(id,"test")).thenReturn(reponse(id,CAPTUREE,0));
+        assertThat(suivi.consulter(id,null,marchand,"test").statut()).isEqualTo(CAPTUREE);
+        return id;
+    }
 }
