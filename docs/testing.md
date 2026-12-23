@@ -22,11 +22,11 @@ La colonne de droite précise la preuve disponible localement. « Chaîne » sig
 |---|---|---|
 | 1 | Payer sans défi, attendre AUTORISEE et conserver l'UUID | Chaîne, consultation après 11 s |
 | 2 | Saisir le code de test demandé et attendre la décision positive | Service, otpConfirmeParLeSwitch et navigateur. Vérification par C en attente |
-| 3 | Soumettre un code incorrect et afficher OTP_INVALIDE sans nouvelle autorisation | Service, otpEtRefus |
-| 4 | Laisser expirer le défi, empêcher la soumission et attendre une décision bancaire | Service, defiDecouvertApresExpiration. Décision finale à confirmer avec B et C |
+| 3 | Soumettre un code incorrect et afficher OTP_INVALIDE sans nouvelle autorisation | Service, otpEtRefus et navigateur avec contrôle du motif et suppression de la saisie |
+| 4 | Laisser expirer le défi, empêcher la soumission et attendre une décision bancaire | Service, defiDecouvertApresExpiration et navigateur avec une consultation sans envoi du code. Décision finale à confirmer avec B et C |
 | 5 | Modifier le chiffre de contrôle, le mois ou le CVV et refuser la demande | PaiementTest, validation.spec.ts, formulaire vide dans le navigateur |
 | 6 | Retourner SOLDE_INSUFFISANT et afficher le motif | SwitchClientTest via serveur HTTP et navigateur en arabe |
-| 7 | Retourner CARTE_BLOQUEE et afficher le motif | Service, motifBlocageEtRejeuSansNouvelAppel. Recette émetteur à compléter |
+| 7 | Retourner CARTE_BLOQUEE et afficher le motif | Service, motifBlocageEtRejeuSansNouvelAppel et navigateur. Recette émetteur à compléter |
 | 8 | Dépasser le délai de lecture. Conserver EN_ATTENTE sans nouvelle autorisation | Serveur HTTP retardé avec délai de test réduit et service |
 | 9 | Consulter après une décision tardive. Refuser un changement ultérieur contradictoire | Service, autorisationTardiveEtRefusContradictoire |
 | 10 | Après reversal chez B, constater ANNULEE et conserver l'UUID | Service, timeoutPuisReversal et navigateur. Reversal réel en attente |

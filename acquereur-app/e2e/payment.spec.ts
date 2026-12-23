@@ -4,11 +4,12 @@ const now=new Date().toISOString();
 const initial={...order,transactionId:'18000000-0000-0000-0000-000000000000',
   creeLe:now,majLe:now,carteMasquee:'400000******0002',montantRembourse:0,operation:null};
 
-async function scenario(page:Page,state='EN_ATTENTE'){
+async function scenario(page:Page,state='EN_ATTENTE',options:{expired?:boolean;refusal?:string;otpInvalid?:boolean}={}){
   const errors:string[]=[];
   page.on('pageerror',err=>errors.push(err.name));
-  let calls=0, reads=0, refunds=0, cancels=0;
-  let payment={...initial,statut:state,codeRefus:state==='REFUSEE'?'SOLDE_INSUFFISANT':null,otpFin:new Date(Date.now()+300000).toISOString()};
+  let calls=0, reads=0, refunds=0, cancels=0, confirmations=0;
+  const payment={...initial,statut:state,codeRefus:state==='REFUSEE'?(options.refusal??'SOLDE_INSUFFISANT'):null,
+    otpFin:new Date(Date.now()+(options.expired?-1000:300000)).toISOString()};
   const day={date:now.slice(0,10),totaux:[{statut:'EN_ATTENTE',nombre:3,montant:1850000},{statut:'AUTORISEE',nombre:2,montant:1700000},{statut:'REFUSEE',nombre:1,montant:150000},{statut:'CAPTUREE',nombre:1,montant:850000}],net:850000};
   await page.route('**/api/**',async route=>{
     const req=route.request();
@@ -19,7 +20,12 @@ async function scenario(page:Page,state='EN_ATTENTE'){
     if(path.endsWith('/produits'))return ok([{id:'ATLAS_PRO',prix:820000,livraison:30000}]);
     if(path.includes('/commandes')&&!path.endsWith('/paiement'))return ok({...order,transactionId:calls?payment.transactionId:null});
     if(path.endsWith('/paiement')){calls++;await new Promise(resolve=>setTimeout(resolve,200));return ok(payment)}
-    if(path.endsWith('/otp')){payment.statut='AUTORISEE';return ok(payment)}
+    if(path.endsWith('/otp')){
+      confirmations++;
+      payment.statut=options.otpInvalid?'REFUSEE':'AUTORISEE';
+      payment.codeRefus=options.otpInvalid?'OTP_INVALIDE':null;
+      return ok(payment)
+    }
     if(path.includes('/dashboard/'))return ok({jours:Array.from({length:7},(_,i)=>({...day,date:new Date(Date.now()-(6-i)*86400000).toISOString().slice(0,10),net:(i+1)*100000})),refus:{SOLDE_INSUFFISANT:1},enAttente:0});
     if(path.includes('/releves/'))return ok(day);
     if(path.endsWith('/commercant/transactions'))return ok({transactions:[payment],total:1,pages:1});
@@ -35,7 +41,7 @@ async function scenario(page:Page,state='EN_ATTENTE'){
   await page.locator('[formcontrolname=password]').fill('test');
   await page.locator('form button').click();
   await expect(page.locator('article')).toBeVisible();
-  return ()=>({calls,reads,refunds,cancels,errors});
+  return ()=>({calls,reads,refunds,cancels,confirmations,errors});
 }
 
 async function checkout(page:Page){
@@ -65,6 +71,40 @@ test('validation, double clic, OTP et autorisation',async({page})=>{
   await expect(page.locator('.accepted')).toBeVisible();
   expect(state().calls).toBe(1);
   expect(state().errors).toEqual([]);
+});
+
+test('défi déjà expiré, seule une consultation est possible',async({page})=>{
+  const state=await scenario(page,'OTP_REQUIS',{expired:true});
+  await checkout(page);
+  await pay(page);
+  await expect(page.locator('ct-result')).toContainText('Code expiré');
+  await expect(page.locator('.digits input')).toHaveCount(0);
+  await expect(page.locator('.accepted')).toHaveCount(0);
+  await page.locator('ct-result button').click();
+  await expect(page.locator('[data-status=ANNULEE]')).toBeVisible();
+  expect(state()).toMatchObject({calls:1,confirmations:0,reads:1,errors:[]});
+});
+
+test('code incorrect, motif affiché et saisie effacée',async({page})=>{
+  const state=await scenario(page,'OTP_REQUIS',{otpInvalid:true});
+  await checkout(page);
+  await pay(page);
+  await page.locator('.digits input').fill('000000');
+  await page.locator('ct-result form button').click();
+  await expect(page.locator('ct-result')).toContainText('Code incorrect');
+  await expect(page.locator('.digits input')).toHaveCount(0);
+  await expect(page.locator('.accepted')).toHaveCount(0);
+  expect(state()).toMatchObject({calls:1,confirmations:1,errors:[]});
+});
+
+test('refus pour carte bloquée sans nouvelle soumission',async({page})=>{
+  const state=await scenario(page,'REFUSEE',{refusal:'CARTE_BLOQUEE'});
+  await checkout(page);
+  await pay(page);
+  await expect(page.locator('ct-result')).toContainText('Carte bloquée');
+  await expect(page.locator('[formcontrolname=numero]')).toHaveCount(0);
+  await expect(page.locator('.accepted')).toHaveCount(0);
+  expect(state()).toMatchObject({calls:1,confirmations:0,errors:[]});
 });
 
 test('attente puis annulation sans deuxième paiement',async({page})=>{
