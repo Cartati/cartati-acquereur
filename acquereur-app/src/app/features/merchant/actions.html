@@ -1,6 +1,6 @@
 <dialog #modal aria-labelledby="title" (cancel)="busy() && $event.preventDefault()">
   @if(target();as t){
-    <form (ngSubmit)="confirm()" class="stack">
+    <form (submit)="$event.preventDefault(); confirm()" class="stack">
       <div class="between">
         <h2 id="title">{{mode()|translate}}</h2>
         <button type="button" [attr.aria-label]="'close'|translate" (click)="close()"><img class="adaptive" src="/figma/e1cf06ddb9a7f8b5.svg" alt=""></button>

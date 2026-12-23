@@ -1,0 +1,153 @@
+<div class="shell">
+  <aside>
+    <a class="row brand" routerLink="/boutique"><img src="/figma/272954527547fa3a.svg" alt=""><div><strong>CARTATI</strong><br>{{'merchant'|translate}}</div></a>
+    <nav>
+      @for(link of links;track link[0]){
+        <a [routerLink]="['/commercant',link[0]]" [attr.aria-current]="link[0]===section()?'page':null">
+          <img [src]="link[1]" alt="">{{link[0]|translate}}
+        </a>
+      }
+    </nav>
+  </aside>
+  <section class="workspace stack">
+    <header class="between">
+      <div>
+        @if(section()==='dashboard'){
+          <h1>{{'hello'|translate}}, Atlas Informatique</h1>
+          <p>{{p.date(date,'long')}} · {{'bank'|translate}} · Banque Atlas</p>
+        }@else{<h1>{{(section()==='statements'?'statement':section())|translate}}</h1>}
+      </div>
+      <div class="row toolbar">
+        <ct-preferences/>
+        @if(section()!=='statements'){<a routerLink="/commercant/statements" class="button secondary">{{'today'|translate}}</a>}
+        @else{<button ctButton class="secondary" (click)="print()">{{'print'|translate}}</button>}
+        @if(section()==='dashboard'){<a routerLink="/commercant/terminal" class="button">{{'collect'|translate}}</a>}
+      </div>
+    </header>
+    @if(error()){<div role="alert" class="error">{{error()|translate}}</div>}
+    @if(busy()){<p role="status">{{'busy'|translate}}</p>}
+    @switch(section()){
+      @case('settings'){
+        <div class="panel stack">
+          <h2>{{'language'|translate}} · {{'theme'|translate}}</h2><ct-preferences/>
+          <div class="row"><a class="button secondary" routerLink="/boutique">{{'back'|translate}}</a>
+          <button ctButton (click)="session.reset()">{{'logout'|translate}}</button></div>
+        </div>
+      }
+      @case('terminal'){@if(!busy()&&!error()){<ct-terminal/>}}
+      @case('dashboard'){
+        @if(week();as w){
+          <div class="metrics">
+            <article class="panel stack"><p>{{'revenue'|translate}}</p><bdi class="amount money">{{day()!.net|mad:p.lang()}}</bdi></article>
+            <article class="panel stack"><p>{{'transactions'|translate}}</p><span class="amount">{{count('EN_ATTENTE')}}</span><small>{{w.enAttente}} {{'EN_ATTENTE'|translate}}</small></article>
+            <article class="panel stack"><p>{{'rate'|translate}}</p><span class="amount">{{rate()}} %</span><small>{{count('REFUSEE')}} {{'REFUSEE'|translate}}</small></article>
+            <article class="panel stack"><p>{{'refunds'|translate}}</p><bdi class="amount money">{{amount('REMBOURSEE')|mad:p.lang()}}</bdi><small>{{count('REMBOURSEE')}} {{'refunds'|translate}}</small></article>
+          </div>
+          <div class="graphs">
+            <article class="panel stack">
+              <h2>{{'week'|translate}}</h2>
+              <div class="bars">
+                @for(d of w.jours;track d.date){
+                  <div class="bar" [title]="d.net|mad:p.lang()">
+                    <small><bdi dir="ltr">{{d.net|mad:p.lang()}}</bdi></small>
+                    <i [style.height.%]="(d.net<0?-d.net:d.net)*75/max()"></i>
+                    <span>{{p.date(d.date,'day')}}</span>
+                  </div>
+                }
+              </div>
+            </article>
+            <article class="panel stack">
+              <h2>{{'decisions'|translate}}</h2>
+              <div class="row">
+                <div class="donut" [style.--percent]="rate()+'%'"><strong>{{rate()}} %</strong></div>
+                <div class="stack">
+                  <div>{{'AUTORISEE'|translate}} · {{count('AUTORISEE')}}</div>
+                  <div>{{'REFUSEE'|translate}} · {{count('REFUSEE')}}</div>
+                  <div>{{'EN_ATTENTE'|translate}} · {{w.enAttente}}</div>
+                </div>
+              </div>
+            </article>
+            <article class="panel stack">
+              <div class="between"><h2>{{'latest'|translate}}</h2><a routerLink="/commercant/transactions">{{'seeAll'|translate}}</a></div>
+              @for(t of page()?.transactions;track t.transactionId){
+                <button class="latest" (click)="actions.open(t,'detail')">
+                  <small>{{p.date(t.creeLe)}}</small><bdi dir="ltr">{{t.transactionId.slice(0,8)}}</bdi>
+                  <bdi dir="ltr">{{t.carteMasquee}}</bdi><bdi dir="ltr">{{t.montant|mad:p.lang()}}</bdi><ct-status [status]="t.statut"/>
+                </button>
+              }@empty{<p>{{'empty'|translate}}</p>}
+            </article>
+            <article class="panel stack">
+              <h2>{{'reasons'|translate}}</h2>
+              @for(reason of reasons();track reason[0]){
+                <div><div class="between">{{reason[0]|translate}}<span>{{reason[1]}}</span></div>
+                  <progress [value]="reason[1]" [max]="reasons()[0][1]" [attr.aria-label]="reason[0]|translate"></progress>
+                </div>
+              }@empty{<p>{{'empty'|translate}}</p>}
+            </article>
+          </div>
+        }
+      }
+      @case('statements'){
+        <div class="row">
+          <label>{{'date'|translate}} <input ctField type="date" [(ngModel)]="date" (change)="load()"></label>
+          <button ctButton class="secondary" [disabled]="!day()" (click)="csv()">{{'csv'|translate}}</button>
+        </div>
+        @if(day();as d){
+          <div class="metrics">
+            @for(key of metrics;track key){
+              <article class="panel stack"><p>{{key|translate}}</p><bdi class="money amount">{{(key==='net'?d.net:amount(key))|mad:p.lang()}}</bdi></article>
+            }
+          </div>
+          <div class="scroll">
+            <table><thead><tr><th>{{'status'|translate}}</th><th>{{'transactions'|translate}}</th><th>{{'amount'|translate}}</th></tr></thead>
+            <tbody>@for(row of d.totaux;track row.statut){<tr><td><ct-status [status]="row.statut"/></td><td>{{row.nombre}}</td><td><bdi dir="ltr">{{row.montant|mad:p.lang()}}</bdi></td></tr>}
+            @empty{<tr><td colspan="3">{{'empty'|translate}}</td></tr>}</tbody></table>
+          </div>
+          <p class="notice">{{'statementInfo'|translate}}</p>
+        }
+      }
+      @default{
+        <form class="row filters" (ngSubmit)="load()">
+          <label>{{'reference'|translate}}<input ctField dir="ltr" name="reference" [(ngModel)]="query.reference"></label>
+          <label>{{'from'|translate}}<input ctField type="date" name="du" [(ngModel)]="query.du"></label>
+          <label>{{'to'|translate}}<input ctField type="date" name="au" [(ngModel)]="query.au"></label>
+          <label>{{'status'|translate}}<select name="status" [(ngModel)]="query.statut">
+            <option value="">{{'all'|translate}}</option>
+            @for(status of filters;track status){<option [value]="status">{{status|translate}}</option>}
+          </select></label>
+          <button ctButton [disabled]="busy()">{{'search'|translate}}</button>
+        </form>
+        @if(page(); as items){
+          <div class="scroll">
+            <table><thead><tr>
+              @for(h of ['date','reference','channel','card','amount','status'];track h){<th>{{h|translate}}</th>}
+              <th></th></tr></thead>
+              <tbody>
+              @for(t of items.transactions;track t.transactionId){
+                <tr>
+                  <td>{{p.date(t.creeLe)}}</td>
+                  <td><button class="link" (click)="actions.open(t,'detail')" [title]="t.transactionId"><bdi dir="ltr">{{t.transactionId.slice(0,8)}}</bdi></button></td>
+                  <td>{{t.typePaiement|translate}}</td><td><bdi dir="ltr">{{t.carteMasquee}}</bdi></td>
+                  <td><bdi dir="ltr">{{t.montant|mad:p.lang()}}</bdi></td><td><ct-status [status]="t.statut"/></td>
+                  <td>
+                    @if(t.operation){<small>{{'operation'|translate}}</small>}
+                    @else if(t.statut==='AUTORISEE'){<button class="link" (click)="actions.open(t,'confirmCancel')">{{'cancel'|translate}}</button>}
+                    @else if((t.statut==='CAPTUREE'||t.statut==='REMBOURSEE')&&t.montantRembourse<t.montant){
+                      <button class="link" (click)="actions.open(t,'refund')">{{'refund'|translate}}</button>
+                    }
+                  </td>
+                </tr>
+              }@empty{<tr><td colspan="7">{{'empty'|translate}}</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <div class="between"><p>{{items.total}} {{'transactions'|translate}}</p>
+            <div class="row"><button class="secondary" ctButton [disabled]="index===0" (click)="load(index-1)">{{'previous'|translate}}</button>
+              <button class="secondary" ctButton [disabled]="index+1>=items.pages" (click)="load(index+1)">{{'next'|translate}}</button></div>
+          </div>
+        }
+      }
+    }
+  </section>
+  <ct-actions #actions (changed)="load(index)"/>
+</div>

@@ -4,7 +4,7 @@
     <div class="disc notice"><img src="/figma/70d26adb633d409c.svg" class="adaptive" alt=""></div>
     <h1>{{'otpTitle'|translate}}</h1>
     <p>{{'otpHelp'|translate}}</p>
-    <form class="stack" (ngSubmit)="update(true)" autocomplete="off">
+    <form class="stack" (submit)="$event.preventDefault(); update(true)" autocomplete="off">
       <div class="digits" dir="ltr">
         @for(i of [0,1,2,3,4,5];track i){<span aria-hidden="true" [class.cursor]="code.value.length===i">{{code.value[i]}}</span>}
         <input [attr.aria-label]="'otp'|translate" [formControl]="code" inputmode="numeric" maxlength="6" autocomplete="off">
