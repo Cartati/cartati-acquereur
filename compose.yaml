@@ -1,0 +1,31 @@
+name: cartati-acquereur
+services:
+  acquereur-service:
+    image: ghcr.io/cartati/acquereur-service:${IMAGE_TAG:-local}
+    build: ./acquereur
+    environment:
+      DB_URL: ${DB_URL:?}
+      DB_USERNAME: ${DB_USERNAME:?}
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?}
+      PAYMENT_FINGERPRINT_KEY: ${PAYMENT_FINGERPRINT_KEY:?}
+      MERCHANT_USER_ID: ${MERCHANT_USER_ID:-}
+      MERCHANT_ID: ${MERCHANT_ID:-COM-0001}
+      EUREKA_URL: ${EUREKA_URL:?}
+      EUREKA_INSTANCE_HOSTNAME: acquereur-service
+      IMAGE_TAG: ${IMAGE_TAG:-local}
+    restart: unless-stopped
+    networks: [cartati]
+  acquereur-app:
+    image: ghcr.io/cartati/acquereur-app:${IMAGE_TAG:-local}
+    build: ./acquereur-app
+    ports: ["127.0.0.1:4200:4200"]
+    depends_on:
+      acquereur-service:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [cartati]
+networks:
+  cartati:
+    external: true
+    name: ${CARTATI_NETWORK:-cartati}
