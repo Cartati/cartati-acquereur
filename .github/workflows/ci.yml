@@ -1,0 +1,93 @@
+name: Acquéreur
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: Cartati/cartati-socle
+          ref: main
+          path: socle
+          sparse-checkout: contracts
+          persist-credentials: false
+          token: ${{ secrets.SOCLE_READ_TOKEN || github.token }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: acquereur-app/package-lock.json
+      - name: Vérifier H2, HTTP et les schémas du Switch
+        working-directory: acquereur
+        run: ./mvnw -B -ntp verify -Dcartati.contracts=../socle/contracts
+      - name: Vérifier les migrations et la concurrence sur PostgreSQL 16
+        working-directory: acquereur
+        run: ./mvnw -B -ntp verify -Dapi.version=1.44 -Dspring.config.additional-location=classpath:/application-pg.yml -Dcartati.contracts=../socle/contracts
+      - name: Valider les deux API
+        run: |
+          npx --yes @redocly/cli@2.93.0 lint socle/contracts/acquereur-switch.yaml
+          npx --yes @redocly/cli@2.93.0 lint --extends=minimal acquereur/target/acquereur.json
+          python3 contracts/check.py
+      - name: Tester Angular et les parcours dans Chromium
+        working-directory: acquereur-app
+        run: |
+          npm ci
+          npm test
+          npm run build
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - name: Construire les images et vérifier Nginx
+        run: |
+          docker build -t acquereur-service:ci acquereur
+          docker build -t acquereur-app:ci acquereur-app
+          docker run --rm --network none --add-host gateway-service:127.0.0.1 --entrypoint nginx acquereur-app:ci -t
+      - name: Conserver les images vérifiées pour publication
+        if: github.event_name == 'push'
+        run: docker save acquereur-service:ci acquereur-app:ci | gzip > images.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: images
+          path: images.tar.gz
+          retention-days: 1
+  publier:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verifier
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-latest
+    concurrency: publication-acquereur
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: images
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publier les images validées
+        run: |
+          docker load < images.tar.gz
+          for service in acquereur-service acquereur-app; do
+            for tag in "${GITHUB_SHA::7}" latest; do
+              ref=ghcr.io/cartati/$service:$tag
+              docker tag "$service:ci" "$ref"
+              docker push "$ref"
+            done
+          done

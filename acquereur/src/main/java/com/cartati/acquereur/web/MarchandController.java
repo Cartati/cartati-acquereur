@@ -8,6 +8,7 @@ import com.cartati.acquereur.service.Suivi;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import io.swagger.v3.oas.annotations.Operation;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -24,6 +25,7 @@ public class MarchandController {
         this.suivi = suivi;
     }
 
+    @Operation(summary = "Filtrer les transactions du commerçant connecté")
     @GetMapping
     public Historique.Liste liste(@AuthenticationPrincipal Jwt jwt, @RequestParam(required=false) LocalDate du,
             @RequestParam(required=false) LocalDate au, @RequestParam(required=false) Statut statut,
@@ -32,11 +34,13 @@ public class MarchandController {
         return historique.filtrer(acces.commercant(jwt), du, au, statut, reference, page, taille);
     }
 
+    @Operation(summary = "Lire les étapes d’un paiement du commerçant")
     @GetMapping("/{id}")
     public Historique.Detail detail(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         return historique.detail(acces.commercant(jwt), id);
     }
 
+    @Operation(summary = "Actualiser une transaction depuis le journal du Switch")
     @PostMapping("/{id}/actualisation")
     public Resultat verifier(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         return suivi.consulter(id, null, acces.commercant(jwt), jwt.getTokenValue());

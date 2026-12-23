@@ -11,6 +11,7 @@ import jakarta.validation.constraints.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import io.swagger.v3.oas.annotations.Operation;
 
 @RestController
 @RequestMapping("/api/acquereur/v1/commercant/terminal")
@@ -26,6 +27,7 @@ public class TerminalController {
         this.clock = clock;
     }
 
+    @Operation(summary = "Ouvrir une session éphémère de terminal")
     @PostMapping
     public Achat ouvrir(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Session session) {
         var commande = new Commande(UUID.fromString(jwt.getSubject()), acces.commercant(jwt),

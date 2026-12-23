@@ -1,0 +1,6 @@
+**
+!nginx.conf
+!dist/
+!dist/acquereur/
+!dist/acquereur/browser/
+!dist/acquereur/browser/**
