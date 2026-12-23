@@ -34,3 +34,10 @@ tbody tr+tr {border-block-start:1px solid var(--ct-border-default)}
 @media(max-width:1200px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.graphs{grid-template-columns:1fr}}
 @media(max-width:900px){.shell{display:block}aside{padding:16px}nav{overflow:auto;flex-direction:row}.brand{margin-block-end:16px}.workspace{padding:18px;gap:16px}.metrics .panel{padding:12px}.amount{font-size:19px}.bar small{font-size:9px}.bar span{font-size:11px}.metrics{gap:8px}}
 @media print{.shell{display:block}}
+ct-actions {display:contents}
+:host-context([dir=rtl]) nav a:nth-child(3) img {transform:scaleX(-1)}
+@media(max-width:900px){
+  nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  nav a {white-space:normal;padding:6px;font-size:12px;line-height:1.3;gap:5px;overflow-wrap:anywhere}
+}
+@media(max-width:440px){nav {grid-template-columns:repeat(2,minmax(0,1fr))}}
