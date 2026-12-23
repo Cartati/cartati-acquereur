@@ -25,6 +25,32 @@ class ContratTest {
         return current;
     }
 
+    @Test void champsObligatoiresEtFormats() throws Exception {
+        var required = Map.of(
+                "Carte", List.of("numero", "expiration"),
+                "DemandeAutorisation", List.of("transactionId","montant","devise","typePaiement","carte","commercant","dateHeure"),
+                "Commercant", List.of("id","nom","pays"),
+                "SaisieOtp", List.of("code"),
+                "ReponseAutorisation", List.of("transactionId","statut","dateHeure"),
+                "Transaction", List.of("transactionId","statut","montant","devise","montantRembourse","typePaiement","commercantId","creeLe","majLe"),
+                "DemandeRemboursement", List.of("remboursementId","montant"));
+        for (var entry : required.entrySet()) {
+            var schema = map("acquereur-switch","components","schemas",entry.getKey());
+            assertThat(schema.get("required")).as(entry.getKey()).isInstanceOf(List.class);
+            assertThat(((List<?>)schema.get("required")).stream().map(String::valueOf).toList())
+                    .containsExactlyInAnyOrderElementsOf(entry.getValue());
+        }
+        assertThat(map("commun","components","schemas","DateHeure")).containsEntry("format","date-time");
+        assertThat(map("commun","components","schemas","TransactionId")).containsEntry("format","uuid");
+        assertThat(map("commun","components","schemas","Devise")).containsEntry("enum",List.of("MAD"));
+        assertThat(map("acquereur-switch","components","schemas","DemandeAutorisation","properties","typePaiement"))
+                .containsEntry("enum",Arrays.stream(Commande.Canal.values()).map(Enum::name).toList());
+        assertThat(map("acquereur-switch","components","schemas","SaisieOtp","properties","code"))
+                .containsEntry("pattern","^[0-9]{6}$");
+        assertThat(map("acquereur-switch","components","schemas","DemandeRemboursement","properties","remboursementId"))
+                .containsEntry("format","uuid");
+    }
+
     @Test void schemasDuSwitch() throws Exception {
         var schemas = Map.of("Carte", Carte.class, "DemandeAutorisation", SwitchClient.Autorisation.class,
                 "SaisieOtp", SwitchClient.Otp.class, "DemandeRemboursement", SwitchClient.Remboursement.class,
@@ -52,7 +78,16 @@ class ContratTest {
                 "transactions/{transactionId}/remboursements")) {
             String method = suffix.equals("transactions/{transactionId}") ? "get" : "post";
             assertThat(urls).containsKey(prefix + suffix);
-            assertThat(map("acquereur-switch","paths",prefix + suffix,method,"responses")).containsKey("200");
+            var responses = map("acquereur-switch","paths",prefix + suffix,method,"responses");
+            assertThat(responses).containsKeys("200","401");
+            if (method.equals("post")) assertThat(responses).containsKey("409");
+            if (suffix.contains("{transactionId}")) assertThat(responses).containsKey("404");
+            if (suffix.startsWith("autorisations") || suffix.endsWith("remboursements")) {
+                assertThat(responses).containsKey("400");
+            }
+            String type = suffix.startsWith("autorisations") ? "ReponseAutorisation" : "Transaction";
+            assertThat(map("acquereur-switch","paths",prefix + suffix,method,"responses","200",
+                    "content","application/json","schema")).containsEntry("$ref","#/components/schemas/" + type);
         }
     }
 }

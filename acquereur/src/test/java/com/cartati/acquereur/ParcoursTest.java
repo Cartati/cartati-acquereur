@@ -94,6 +94,35 @@ class ParcoursTest extends AcquereurApplicationTest {
                 .isInstanceOf(BusinessException.class);
     }
 
+    @Test void otpConfirmeParLeSwitch() {
+        when(client.autoriser(any(),any(),any())).thenAnswer(c -> reponse(((Paiement)c.getArgument(0)).id,OTP_REQUIS,0));
+        var id = payer().transactionId();
+        when(client.otp(eq(id),any(),any())).thenReturn(reponse(id,AUTORISEE,0));
+        var resultat = caisse.confirmer(acheteur,id,"000000","test");
+        assertThat(resultat.statut()).isEqualTo(AUTORISEE);
+        assertThat(resultat.operation()).isNull();
+        assertThat(resultat.carteMasquee()).isEqualTo(carte.masque());
+        assertThatThrownBy(() -> caisse.confirmer(acheteur,id,"000000","test")).hasMessage("OTP_INDISPONIBLE");
+        verify(client).otp(eq(id),any(),any());
+    }
+
+    @Test void motifBlocageEtRejeuSansNouvelAppel() {
+        when(client.autoriser(any(),any(),any())).thenAnswer(c -> new SwitchClient.Reponse(
+                ((Paiement)c.getArgument(0)).id,REFUSEE,Refus.CARTE_BLOQUEE,null,carte.masque(),Instant.now(),
+                null,null,null,null,null,null,null));
+        var resultat = payer();
+        assertThat(resultat.statut()).isEqualTo(REFUSEE);
+        assertThat(payer().codeRefus()).isEqualTo(Refus.CARTE_BLOQUEE);
+        verify(client).autoriser(any(),any(),any());
+    }
+
+    @Test void rejetteUneDecisionPourUneAutreTransaction() {
+        when(client.autoriser(any(),any(),any())).thenReturn(reponse(UUID.randomUUID(),AUTORISEE,0));
+        assertThatThrownBy(this::payer).hasMessage("REPONSE_INVALIDE");
+        assertThat(payer().statut()).isEqualTo(EN_ATTENTE);
+        verify(client).autoriser(any(),any(),any());
+    }
+
     @Test void defiDecouvertApresExpiration() {
         var id = payer().transactionId();
         var paiement = paiements.findById(id).orElseThrow();
