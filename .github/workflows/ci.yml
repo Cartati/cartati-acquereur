@@ -50,6 +50,8 @@ jobs:
           npm run build
           npx playwright install --with-deps chromium
           npx playwright test
+      - name: Vérifier le retour arrière hors ligne
+        run: bash deploy/test-release.sh
       - name: Construire les images et vérifier Nginx
         run: |
           docker build -t acquereur-service:ci acquereur
@@ -91,3 +93,26 @@ jobs:
               docker push "$ref"
             done
           done
+  deployer:
+    needs: publier
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CARTATI_DEPLOY_APPROVED == 'true'
+    environment: integration-cartati
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    concurrency: deploiement-acquereur
+    steps:
+      - name: Activer la version publiée sur le serveur approuvé
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_TARGET: ${{ secrets.DEPLOY_TARGET }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          [[ "$DEPLOY_TARGET" =~ ^[a-zA-Z0-9_]+@[a-zA-Z0-9.-]+$ ]]
+          umask 077
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/deploy_key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -i "$RUNNER_TEMP/deploy_key" \
+            "$DEPLOY_TARGET" "cartati-acquereur/deploy/release.sh ${GITHUB_SHA::7}"

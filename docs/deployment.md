@@ -32,3 +32,13 @@ Le serveur commun, son adresse, la terminaison TLS et l'accès SSH ne sont pas f
 - Pour un 502 ou 503, vérifier le réseau, les noms Eureka et le statut du Switch. Filtrer les logs métier par UUID ou corrélation. Une décision incertaine se traite par consultation. Ne jamais rejouer une autorisation pour diagnostiquer un incident.
 - En cas d'erreur Flyway, vérifier la base et les droits, le schéma et la sauvegarde. Ne pas effacer le volume, modifier une migration appliquée ou réinitialiser l'historique.
 - Le redémarrage `unless-stopped` couvre les arrêts du processus. La seule dégradation du health check nécessite une alerte ou une intervention de l'orchestrateur.
+
+## Livraison et reprise • CRT-27
+
+Seule une exécution sur main après revue et CI verte publie les images. Le workflow désactive le déploiement tant que la variable de dépôt `CARTATI_DEPLOY_APPROVED` est absente ou différente de `true`. Son activation requiert un accord explicite. Configurer l'environnement protégé `integration-cartati` et ses relecteurs, puis les secrets `DEPLOY_KEY`, `DEPLOY_TARGET` (compte@hôte), `DEPLOY_KNOWN_HOSTS`. Installer le répertoire approuvé dans le dossier personnel de ce compte, sous `cartati-acquereur`. Restreindre la clé à l'exécution de la procédure de livraison.
+
+Le script accepte un SHA de sept caractères hexadécimaux. Il prend un verrou exclusif, télécharge les deux images de même version et attend la santé des conteneurs. Il contrôle ensuite la version Actuator, le frontal et le refus des appels anonymes par la Gateway. Il enregistre le SHA dans `.release/current` seulement après succès. Une erreur provoque une tentative de restauration du dernier SHA sain et laisse le pipeline en échec. Sans version antérieure, intervenir manuellement.
+
+Après autorisation, un retour manuel se fait avec `./deploy/release.sh "$SHA_PRECEDENT"` sur le serveur. Vérifier les mêmes sondes puis la consultation d'une transaction déjà connue. Le retour d'image ne restaure aucune base. Exiger des migrations compatibles avec la version précédente et une sauvegarde testée. Mettre à jour les fichiers Compose et le script par revue de configuration séparée en cas de changement.
+
+Le test `bash deploy/test-release.sh` fournit des commandes factices dans un répertoire temporaire et vérifie succès, refus de version et restauration. Il ne contacte aucun serveur.
