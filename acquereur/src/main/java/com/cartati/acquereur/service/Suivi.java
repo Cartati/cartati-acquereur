@@ -63,8 +63,10 @@ public class Suivi {
                 throw BusinessException.conflict("TRANSITION_INTERDITE");
             }
             // L'expiration ne donne jamais à A le droit d'annuler de sa propre initiative.
-            if (reponse.statut() == Statut.OTP_REQUIS && reponse.dateHeure() != null) {
-                var limite = reponse.dateHeure().plusSeconds(300);
+            if (reponse.statut() == Statut.OTP_REQUIS) {
+                // Le GET expose majLe. Une consultation tardive ne redémarre pas le délai.
+                var decision = detail ? reponse.majLe() : reponse.dateHeure();
+                var limite = decision.plusSeconds(300);
                 p.appliquer(reponse.statut(), null, null, clock.instant(), source, 0);
                 if (limite.isBefore(p.otpFin)) p.otpFin = limite;
                 return new Resultat(p);

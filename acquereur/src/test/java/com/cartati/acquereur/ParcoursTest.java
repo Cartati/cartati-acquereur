@@ -94,6 +94,24 @@ class ParcoursTest extends AcquereurApplicationTest {
                 .isInstanceOf(BusinessException.class);
     }
 
+    @Test void defiDecouvertApresExpiration() {
+        var id = payer().transactionId();
+        var paiement = paiements.findById(id).orElseThrow();
+        paiement.consulterApres = Instant.EPOCH;
+        paiements.saveAndFlush(paiement);
+        var decision = Instant.now().minusSeconds(301).truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+        // Un GET renvoie Transaction avec majLe, sans le champ dateHeure de ReponseAutorisation.
+        var tardive = new SwitchClient.Reponse(id,OTP_REQUIS,null,null,carte.masque(),null,
+                850000L,"MAD",0L,Commande.Canal.EN_LIGNE,marchand,decision,decision);
+        when(client.statut(id,"test")).thenReturn(tardive);
+        var resultat = suivi.consulter(id,acheteur,null,"test");
+        assertThat(resultat.statut()).isEqualTo(OTP_REQUIS);
+        assertThat(resultat.otpFin()).isEqualTo(decision.plusSeconds(300));
+        assertThatThrownBy(() -> caisse.confirmer(acheteur,id,"000000","test")).hasMessage("OTP_INDISPONIBLE");
+        verify(client,never()).otp(any(),any(),any());
+        verify(client,never()).annuler(any(),any());
+    }
+
     @Test void validationEtIsolationHttp() throws Exception {
         mvc.perform(get(base+"/commandes/"+commande).with(jwt().jwt(j -> j.subject(UUID.randomUUID().toString()))))
                 .andExpect(status().isNotFound());

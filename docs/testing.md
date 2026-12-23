@@ -23,7 +23,7 @@ La colonne de droite précise la preuve disponible localement. « Chaîne » sig
 | 1 | Payer sans défi, attendre AUTORISEE et conserver l'UUID | Chaîne, consultation après 11 s |
 | 2 | Saisir le code de test demandé et attendre la décision positive | Navigateur, vérification par C en attente |
 | 3 | Soumettre un code incorrect et afficher OTP_INVALIDE sans nouvelle autorisation | Service, otpEtRefus |
-| 4 | Laisser expirer le défi, empêcher la saisie et attendre une décision bancaire | Recette à compléter avec B et C |
+| 4 | Laisser expirer le défi, empêcher la soumission et attendre une décision bancaire | Service, defiDecouvertApresExpiration. Décision finale à confirmer avec B et C |
 | 5 | Modifier le chiffre de contrôle, le mois ou le CVV et refuser la demande | PaiementTest, validation.spec.ts, formulaire vide dans le navigateur |
 | 6 | Retourner SOLDE_INSUFFISANT et afficher le motif | SwitchClientTest via serveur HTTP et navigateur en arabe |
 | 7 | Retourner CARTE_BLOQUEE et afficher le motif | Recette émetteur à compléter |
