@@ -1,3 +1,4 @@
+import { Result } from './result';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -9,7 +10,7 @@ import { Card, CtButton, CtField } from '../../shared/components';
 import { validDate, validPan } from './validation';
 
 @Component({
-  imports:[ReactiveFormsModule,RouterLink,TranslatePipe,Mad,Card,CtButton,CtField],
+  imports:[Result,ReactiveFormsModule,RouterLink,TranslatePipe,Mad,Card,CtButton,CtField],
   templateUrl:'./checkout.html',styleUrl:'./checkout.css'
 })
 export class Checkout {

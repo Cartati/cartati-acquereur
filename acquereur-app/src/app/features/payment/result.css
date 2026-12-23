@@ -1,0 +1,13 @@
+.result{width:min(92%,520px);margin:clamp(24px,8vh,100px) auto;border-start-start-radius:260px;border-start-end-radius:260px;padding:72px 48px 40px;gap:20px;text-align:center}
+.disc{width:88px;height:88px;border-radius:50%;margin:auto;justify-content:center}
+.accepted{background:var(--ct-bg-brand);color:var(--ct-text-on-brand)}
+.accepted p{color:inherit}
+.disc.ok{background:var(--ct-bg-accent)}
+.accepted strong{font-size:clamp(28px,4vw,48px)}
+.info{color:var(--ct-text-primary);border-radius:14px;gap:8px;text-align:start;font-size:13px;padding:18px;overflow-wrap:anywhere}
+.digits{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;position:relative;max-width:360px;width:100%;align-self:center}
+.digits span {border-radius:10px;background:var(--ct-bg-page);border:1px solid var(--ct-border-default);font-size:22px;font-weight:600;display:grid;place-items:center;aspect-ratio:5/6}
+.digits:focus-within span.cursor{outline:2px solid var(--ct-border-focus)}
+.digits input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:text}
+small img{margin-inline-end:6px}
+@media(max-width:520px){.result{padding:48px 22px 28px}.disc{width:64px;height:64px}}

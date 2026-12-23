@@ -1,0 +1,44 @@
+@if(current(); as pay){
+<section class="result panel stack" aria-live="polite" [class.accepted]="pay.statut==='AUTORISEE'">
+  @if(pay.statut==='OTP_REQUIS' && !pending(pay)){
+    <div class="disc notice"><img src="/figma/70d26adb633d409c.svg" class="adaptive" alt=""></div>
+    <h1>{{'otpTitle'|translate}}</h1>
+    <p>{{'otpHelp'|translate}}</p>
+    <form class="stack" (ngSubmit)="update(true)" autocomplete="off">
+      <div class="digits" dir="ltr">
+        @for(i of [0,1,2,3,4,5];track i){<span aria-hidden="true" [class.cursor]="code.value.length===i">{{code.value[i]}}</span>}
+        <input [attr.aria-label]="'otp'|translate" [formControl]="code" inputmode="numeric" maxlength="6" autocomplete="off">
+      </div>
+      <small><img src="/figma/04cb3fc2729f69db.svg" alt=""><bdi dir="ltr">{{remaining()}}</bdi></small>
+      <button ctButton [disabled]="busy()||code.invalid">{{'verify'|translate}}</button>
+    </form>
+  }@else{
+    @if(pending(pay)){
+      <div class="disc warning"><img src="/figma/da3b0e7a78f85567.svg" alt=""></div>
+      <h1>{{'pending'|translate}}</h1>
+      <p>{{(pay.statut==='OTP_REQUIS' && !seconds()?'otpExpired':'waiting')|translate}}</p>
+    }@else if(pay.statut==='REFUSEE'){
+      <div class="disc error"><img src="/figma/c879dd349acb3b3a.svg" alt=""></div>
+      <h1>{{'declined'|translate}}</h1>
+      <div class="error"><img src="/figma/317ac5474c3830a2.svg" alt="">{{(pay.codeRefus||'REFUSEE')|translate}}</div>
+    }@else if(pay.statut==='AUTORISEE'){
+      <div class="disc ok"><img src="/figma/0de58c4879d57682.svg" alt=""></div>
+      <h1>{{'accepted'|translate}}</h1>
+      <strong class="money amount">{{pay.montant|mad:p.lang()}}</strong>
+      <p>{{'reserved'|translate}}</p>
+    }@else{<h1>{{pay.statut|translate}}</h1>}
+    <div class="panel stack info">
+      <div class="between">{{'reference'|translate}}<ct-status [status]="pay.statut"/></div>
+      <bdi dir="ltr">{{pay.transactionId}}</bdi>
+      <div class="between">{{'card'|translate}}<bdi dir="ltr">{{pay.carteMasquee}}</bdi></div>
+      <div class="between">{{'amount'|translate}}<bdi dir="ltr">{{pay.montant|mad:p.lang()}}</bdi></div>
+      <div class="between">{{'date'|translate}}<bdi>{{p.date(pay.creeLe)}}</bdi></div>
+    </div>
+    @if(pending(pay)){<button ctButton class="secondary" [disabled]="busy()" (click)="update()">{{'refresh'|translate}}</button>}
+    @if(pay.statut==='AUTORISEE'||pay.statut==='CAPTUREE'){<button ctButton class="secondary" (click)="print()">{{'print'|translate}}</button>}
+  }
+  @if(busy()){<span role="status">{{'busy'|translate}}</span>}
+  @if(error()){<div role="alert" class="error">{{error()|translate}}</div>}
+  <a class="button" [class.accent]="pay.statut==='AUTORISEE'" routerLink="/boutique">{{'back'|translate}}</a>
+</section>
+}

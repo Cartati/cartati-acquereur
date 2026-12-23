@@ -1,6 +1,6 @@
 @if(error()){<div role="alert" class="error">{{error()|translate}}</div>}
 @if(result(); as payment) {
-  <p role="status">{{payment.statut|translate}}</p>
+  <ct-result [initial]="payment"/>
 } @else if(order(); as o){
 <section class="checkout">
   <div class="stack">
