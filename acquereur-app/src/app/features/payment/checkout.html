@@ -1,0 +1,51 @@
+@if(error()){<div role="alert" class="error">{{error()|translate}}</div>}
+@if(result(); as payment) {
+  <p role="status">{{payment.statut|translate}}</p>
+} @else if(order(); as o){
+<section class="checkout">
+  <div class="stack">
+    <nav class="row"><a routerLink="/boutique">{{'cart'|translate}}</a>
+      <span class="direction">›</span><span>{{'payment'|translate}}</span></nav>
+    <h1>{{'secure'|translate}}</h1>
+    <p>{{'intro'|translate}}</p>
+    <form [formGroup]="form" (ngSubmit)="pay()" autocomplete="off">
+      <div class="fields">
+        <ct-card [number]="form.controls.numero.value" [holder]="form.controls.holder.value" [expiry]="form.controls.expiration.value"/>
+        <div class="stack">
+          <label>{{'pan'|translate}}
+            <input ctField dir="ltr" formControlName="numero" inputmode="numeric" maxlength="23" autocomplete="off">
+            @if(form.controls.numero.touched && form.controls.numero.invalid){<small class="error">{{'invalidPan'|translate}}</small>}
+          </label>
+          <label>{{'holder'|translate}}<input ctField formControlName="holder" maxlength="64" autocomplete="off"></label>
+          <div class="two">
+            <label>{{'expiry'|translate}}
+              <input ctField dir="ltr" formControlName="expiration" maxlength="5" placeholder="MM/YY" autocomplete="off">
+              @if(form.controls.expiration.touched && form.controls.expiration.invalid){<small class="error">{{'invalidDate'|translate}}</small>}
+            </label>
+            <label>{{'cvv'|translate}}<input ctField dir="ltr" formControlName="cvv" inputmode="numeric" type="password" maxlength="3" autocomplete="off">
+              <small>{{'cvvHelp'|translate}}</small>
+            </label>
+          </div>
+        </div>
+      </div>
+      <button ctButton type="submit" [disabled]="busy()">{{(busy()?'busy':'pay')|translate}} <bdi dir="ltr">{{o.montant|mad:p.lang()}}</bdi></button>
+      <small class="row"><img class="adaptive" src="/figma/a5e9b8ab5fe96ba5.svg" alt="">{{'privacy'|translate}}</small>
+    </form>
+  </div>
+  <section class="panel stack summary">
+    <h2>{{'order'|translate}}</h2>
+    @if(item();as product){
+      <div class="row line">
+        <div class="icon"><img class="adaptive" src="/figma/6d8ca5e162de8f24.svg" alt=""></div>
+        <div>{{o.produit|translate}} @if(o.produit==='ATLAS_PRO'){<br><small>{{'specs'|translate}}</small>}</div>
+        <bdi dir="ltr">{{product.prix|mad:p.lang()}}</bdi>
+      </div>
+      <p class="between">{{'subtotal'|translate}}<bdi dir="ltr">{{product.prix|mad:p.lang()}}</bdi></p>
+      <p class="between line">{{'delivery'|translate}}<bdi dir="ltr">{{product.livraison|mad:p.lang()}}</bdi></p>
+    }
+    <div class="between">{{'total'|translate}}<span class="amount money">{{o.montant|mad:p.lang()}}</span></div>
+    <div class="notice"><img class="adaptive" src="/figma/fa30b56a00f12714.svg" alt="">{{'centsInfo'|translate}}</div>
+  </section>
+</section>
+} @else if(busy()){<p role="status">{{'busy'|translate}}</p>}
+@else {<button ctButton (click)="load()">{{'refresh'|translate}}</button>}

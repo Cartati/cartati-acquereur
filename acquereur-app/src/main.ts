@@ -13,6 +13,7 @@ bootstrapApplication(App, {providers:[
   provideRouter([
     {path:'connexion',loadComponent:()=>import('./app/features/login').then(m=>m.Login)},
     {path:'boutique',canActivate:[secure],loadComponent:()=>import('./app/features/shop').then(m=>m.Shop)},
+    {path:'paiement/:id',canActivate:[secure],loadComponent:()=>import('./app/features/payment/checkout').then(m=>m.Checkout)},
     {path:'**',redirectTo:'boutique'}
   ],withInMemoryScrolling({anchorScrolling:'enabled',scrollPositionRestoration:'top'})),
   provideTranslateService({fallbackLang:'fr',loader:provideTranslateHttpLoader({prefix:'/i18n/',suffix:'.json'})}),
