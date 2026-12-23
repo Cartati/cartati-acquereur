@@ -1,0 +1,43 @@
+<dialog #modal aria-labelledby="title" (cancel)="busy() && $event.preventDefault()">
+  @if(target();as t){
+    <form (ngSubmit)="confirm()" class="stack">
+      <div class="between">
+        <h2 id="title">{{mode()|translate}}</h2>
+        <button type="button" [attr.aria-label]="'close'|translate" (click)="close()"><img class="adaptive" src="/figma/e1cf06ddb9a7f8b5.svg" alt=""></button>
+      </div>
+      <div class="summary stack">
+        <div class="between">{{'reference'|translate}}<bdi dir="ltr">{{t.transactionId}}</bdi></div>
+        <div class="between">{{'amount'|translate}}<bdi dir="ltr">{{t.montant|mad:p.lang()}}</bdi></div>
+        <div class="between">{{'refunds'|translate}}<bdi dir="ltr">{{t.montantRembourse|mad:p.lang()}}</bdi></div>
+        <div class="between">{{'status'|translate}}<ct-status [status]="t.statut"/></div>
+      </div>
+      @if(mode()==='refund'){
+        <div class="two choices">
+          <button ctButton type="button" [class.secondary]="partial()" [attr.aria-pressed]="!partial()" (click)="partial.set(false)">{{'full'|translate}}</button>
+          <button ctButton type="button" [class.secondary]="!partial()" [attr.aria-pressed]="partial()" (click)="partial.set(true)">{{'partial'|translate}}</button>
+        </div>
+        @if(partial()){
+          <label>{{'amount'|translate}} (MAD)<input ctField [formControl]="amount" inputmode="decimal" dir="ltr"></label>
+        }
+        <div class="warning"><img src="/figma/b4a921c0dca28d16.svg" alt="">{{'remaining'|translate}} <bdi dir="ltr">{{balance()|mad:p.lang()}}</bdi></div>
+      }@else if(mode()==='detail'){
+        @for(item of history();track $index){
+          <div class="between">
+            <bdi>{{p.date(item.dateHeure)}}</bdi><ct-status [status]="item.statut"/>
+            @if(item.centimesRembourses){<bdi dir="ltr">{{item.centimesRembourses|mad:p.lang()}}</bdi>}
+          </div>
+        }
+        @if(t.operation){<div role="status" class="warning">{{'operation'|translate}}</div>}
+        @if(t.codeRefus){<div class="error">{{t.codeRefus|translate}}</div>}
+      }
+      @if(error()){<p role="alert" class="error">{{error()|translate}}</p>}
+      <div class="row foot">
+        <button type="button" ctButton class="secondary" [disabled]="busy()" (click)="close()">{{'close'|translate}}</button>
+        <button ctButton [disabled]="busy()|| (mode()==='refund'&& (!value()||value()>balance()))">
+          {{(busy()?'busy':mode()==='detail'?'refresh':mode()==='refund'?'refund':'confirm')|translate}}
+          @if(mode()==='refund'){<bdi dir="ltr">{{value()|mad:p.lang()}}</bdi>}
+        </button>
+      </div>
+    </form>
+  }
+</dialog>
